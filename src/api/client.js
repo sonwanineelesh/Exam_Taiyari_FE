@@ -1,16 +1,32 @@
 import * as mock from './mockData.js';
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const delay = (v) => new Promise((r) => setTimeout(() => r(v), 150));
 
 async function http(path, options) {
-  const res = await fetch(`/api${path}`, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const headers = new Headers(options?.headers);
+  if (options?.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const res = await fetch(`${API_BASE_URL}/api${path}`, { ...options, headers });
   if (!res.ok) throw new Error(`Request failed (${res.status}) for ${path}`);
   return res.json();
 }
 
+function normalizeExam(exam) {
+  return {
+    ...exam,
+    body: exam.body ?? exam.conductingBody ?? '',
+    stages: exam.stages?.map((stage) => ({
+      ...stage,
+      sections: stage.sections ?? [],
+    })) ?? [],
+  };
+}
+
 /*
- * Expected backend contract (build these in Spring Boot):
+ * Backend API contract:
  *  GET  /api/exams                      -> [{slug,name,body,category,minAge,maxAge,description}]
  *  GET  /api/exams/{slug}               -> exam + stages[] + sections[]
  *  GET  /api/exams/{slug}/syllabus      -> [{title, children:[...]}]
@@ -25,13 +41,13 @@ async function http(path, options) {
 
 export const api = {
   async getExams() {
-    return USE_MOCK ? delay(mock.exams) : http('/exams');
+    return USE_MOCK ? delay(mock.exams) : http('/exams').then((exams) => exams.map(normalizeExam));
   },
   async getExam(slug) {
-    if (!USE_MOCK) return http(`/exams/${slug}`);
+    if (!USE_MOCK) return http(`/exams/${slug}`).then(normalizeExam);
     const e = mock.exams.find((x) => x.slug === slug);
     if (!e) throw new Error('Exam not found');
-    return delay(e);
+    return delay(normalizeExam(e));
   },
   async getSyllabus(slug) {
     return USE_MOCK ? delay(mock.syllabus[slug] || []) : http(`/exams/${slug}/syllabus`);
