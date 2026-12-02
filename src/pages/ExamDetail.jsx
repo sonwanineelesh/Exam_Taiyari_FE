@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import SyllabusTree from '../components/SyllabusTree.jsx';
 import { Loading, ErrorNote } from '../components/Loading.jsx';
@@ -31,22 +31,68 @@ function Pattern({ exam }) {
 
 export default function ExamDetail() {
   const { slug } = useParams();
+  const location = useLocation();
   const [tab, setTab] = useState('Pattern');
-  const [exam, setExam] = useState(null);
-  const [syllabus, setSyllabus] = useState([]);
-  const [tests, setTests] = useState([]);
-  const [papers, setPapers] = useState([]);
+  const [exam, setExam] = useState(() => location.state?.exam?.slug === slug ? location.state.exam : null);
+  const [tabData, setTabData] = useState({});
+  const [tabLoading, setTabLoading] = useState(false);
+  const [tabError, setTabError] = useState(null);
+  const [retryTab, setRetryTab] = useState(0);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    setExam(null); setError(null);
-    Promise.all([api.getExam(slug), api.getSyllabus(slug), api.getTests(slug), api.getPapers(slug)])
-      .then(([e, s, t, p]) => { setExam(e); setSyllabus(s); setTests(t); setPapers(p); })
-      .catch(setError);
+    const cachedExam = location.state?.exam;
+    if (cachedExam?.slug === slug) {
+      setExam(cachedExam);
+      setError(null);
+      return;
+    }
+
+    let active = true;
+    setExam(null);
+    setError(null);
+    api.getExam(slug)
+      .then((result) => { if (active) setExam(result); })
+      .catch((reason) => { if (active) setError(reason); });
+    return () => { active = false; };
   }, [slug]);
+
+  const dataKey = tab === 'Syllabus' ? 'syllabus'
+    : tab === 'Practice' ? 'tests'
+      : tab === 'Previous papers' ? 'papers' : null;
+  const examTabData = tabData[slug] || {};
+  const hasTabData = dataKey ? examTabData[dataKey] !== undefined : true;
+
+  useEffect(() => {
+    if (!dataKey || hasTabData) {
+      setTabLoading(false);
+      return;
+    }
+
+    let active = true;
+    setTabLoading(true);
+    setTabError(null);
+    const request = dataKey === 'syllabus' ? api.getSyllabus(slug)
+      : dataKey === 'tests' ? api.getTests(slug)
+        : api.getPapers(slug);
+    request
+      .then((result) => {
+        if (active) setTabData((current) => ({
+          ...current,
+          [slug]: { ...(current[slug] || {}), [dataKey]: result },
+        }));
+      })
+      .catch((reason) => { if (active) setTabError(reason); })
+      .finally(() => { if (active) setTabLoading(false); });
+    return () => { active = false; };
+  }, [slug, tab, dataKey, hasTabData, retryTab]);
 
   if (error) return <main className="page"><ErrorNote error={error} /><Link to="/">Back to exams</Link></main>;
   if (!exam) return <main className="page"><Loading /></main>;
+
+  const syllabus = examTabData.syllabus;
+  const tests = examTabData.tests;
+  const papers = examTabData.papers;
 
   return (
     <main className="page">
@@ -64,11 +110,15 @@ export default function ExamDetail() {
 
       <div className="tabpanel" role="tabpanel">
         {tab === 'Pattern' && <Pattern exam={exam} />}
-        {tab === 'Syllabus' && <SyllabusTree nodes={syllabus} />}
-        {tab === 'Previous papers' && (papers.length === 0
+        {tab !== 'Pattern' && tabLoading && <Loading text={`Loading ${tab.toLowerCase()}…`} />}
+        {tab !== 'Pattern' && tabError && (
+          <><ErrorNote error={tabError} /><button className="btn ghost" onClick={() => setRetryTab((attempt) => attempt + 1)}>Retry</button></>
+        )}
+        {tab === 'Syllabus' && syllabus !== undefined && !tabError && <SyllabusTree nodes={syllabus} />}
+        {tab === 'Previous papers' && papers !== undefined && !tabError && (papers.length === 0
           ? <p className="empty">No previous papers have been added for this exam yet.</p>
           : <ul className="plain">{papers.map((p) => <li key={p.id}>{p.year} {p.shift}</li>)}</ul>)}
-        {tab === 'Practice' && (tests.length === 0
+        {tab === 'Practice' && tests !== undefined && !tabError && (tests.length === 0
           ? <p className="empty">No quizzes or mocks are available for this exam yet.</p>
           : <ul className="test-list">{tests.map((t) => (
               <li key={t.id}>

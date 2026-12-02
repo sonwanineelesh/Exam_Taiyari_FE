@@ -3,6 +3,10 @@ import * as mock from './mockData.js';
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const delay = (v) => new Promise((r) => setTimeout(() => r(v), 150));
+const EXAMS_CACHE_MS = 60_000;
+let cachedExams;
+let cachedExamsAt = 0;
+let examsRequest;
 
 async function http(path, options) {
   const headers = new Headers(options?.headers);
@@ -41,7 +45,17 @@ function normalizeExam(exam) {
 
 export const api = {
   async getExams() {
-    return USE_MOCK ? delay(mock.exams) : http('/exams').then((exams) => exams.map(normalizeExam));
+    if (cachedExams && Date.now() - cachedExamsAt < EXAMS_CACHE_MS) return cachedExams;
+    if (examsRequest) return examsRequest;
+
+    examsRequest = (USE_MOCK ? delay(mock.exams) : http('/exams').then((exams) => exams.map(normalizeExam)))
+      .then((exams) => {
+        cachedExams = exams;
+        cachedExamsAt = Date.now();
+        return exams;
+      })
+      .finally(() => { examsRequest = null; });
+    return examsRequest;
   },
   async getExam(slug) {
     if (!USE_MOCK) return http(`/exams/${slug}`).then(normalizeExam);

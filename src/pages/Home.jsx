@@ -42,7 +42,7 @@ export default function Home() {
         <ul className="exam-list">
           {shown.map((e) => (
             <li key={e.slug}>
-              <Link to={`/exams/${e.slug}`} className="exam-row">
+              <Link to={`/exams/${e.slug}`} state={{ exam: e }} className="exam-row">
                 <span className="exam-name">{e.name}</span>
                 <span className="exam-body">{e.body}</span>
                 <span className="exam-meta">Age {e.minAge}–{e.maxAge}</span>
