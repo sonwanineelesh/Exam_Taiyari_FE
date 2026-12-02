@@ -28,7 +28,8 @@ h3 { margin: 1.4rem 0 .3rem; }
 :focus-visible { outline: 3px solid var(--pencil); outline-offset: 2px; }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; padding: .9rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--rule); }
-.brand { font-weight: 800; font-size: 1.2rem; text-decoration: none; background: linear-gradient(transparent 62%, var(--pencil) 62%); color: #16213e; padding: 0 .2rem; }
+.brand { font-weight: 800; font-size: 1.2rem; letter-spacing: -.03em; text-decoration: none; color: var(--ink); padding: 0; }
+.brand:hover { color: var(--graphite); }
 .topbar nav { display: flex; gap: 1.2rem; }
 .topbar nav a { text-decoration: none; color: var(--graphite); }
 .topbar nav a.active { color: var(--ink); font-weight: 600; }

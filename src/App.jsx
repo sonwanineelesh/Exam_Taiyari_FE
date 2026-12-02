@@ -9,7 +9,7 @@ export default function App() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand">Paperwork</NavLink>
+        <NavLink to="/" className="brand">Exam_Taiyari</NavLink>
         <nav>
           <NavLink to="/" end>Exams</NavLink>
           <NavLink to="/dashboard">My progress</NavLink>
