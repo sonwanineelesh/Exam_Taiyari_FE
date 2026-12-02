@@ -12,8 +12,8 @@ export default function ExamDetail() {
   const [tab, setTab] = useState('Syllabus');
   const [exam, setExam] = useState(() => location.state?.exam?.slug === slug ? location.state.exam : null);
   const [tabData, setTabData] = useState({});
-  const [tabError, setTabError] = useState(null);
-  const [retryTab, setRetryTab] = useState(0);
+  const [tabErrors, setTabErrors] = useState({});
+  const [retryRequest, setRetryRequest] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -37,26 +37,40 @@ export default function ExamDetail() {
     : tab === 'Practice' ? 'tests'
       : 'papers';
   const examTabData = tabData[slug] || {};
-  const hasTabData = examTabData[dataKey] !== undefined;
+  const tabError = tabErrors[slug]?.[dataKey];
 
   useEffect(() => {
-    if (hasTabData) return;
-
     let active = true;
-    setTabError(null);
-    const request = dataKey === 'syllabus' ? api.getSyllabus(slug)
-      : dataKey === 'tests' ? api.getTests(slug)
-        : api.getPapers(slug);
-    request
-      .then((result) => {
-        if (active) setTabData((current) => ({
-          ...current,
-          [slug]: { ...(current[slug] || {}), [dataKey]: result },
-        }));
-      })
-      .catch((reason) => { if (active) setTabError(reason); });
+    const keys = retryRequest?.slug === slug
+      ? [retryRequest.key]
+      : ['syllabus', 'papers', 'tests'];
+
+    keys.forEach((key) => {
+      if (retryRequest?.slug !== slug && examTabData[key] !== undefined) return;
+
+      setTabErrors((current) => ({
+        ...current,
+        [slug]: { ...(current[slug] || {}), [key]: null },
+      }));
+      const request = key === 'syllabus' ? api.getSyllabus(slug)
+        : key === 'tests' ? api.getTests(slug)
+          : api.getPapers(slug);
+      request
+        .then((result) => {
+          if (active) setTabData((current) => ({
+            ...current,
+            [slug]: { ...(current[slug] || {}), [key]: result },
+          }));
+        })
+        .catch((reason) => {
+          if (active) setTabErrors((current) => ({
+            ...current,
+            [slug]: { ...(current[slug] || {}), [key]: reason },
+          }));
+        });
+    });
     return () => { active = false; };
-  }, [slug, tab, dataKey, hasTabData, retryTab]);
+  }, [slug, retryRequest]);
 
   if (error) return <main className="page"><ErrorNote error={error} /><Link to="/">Back to exams</Link></main>;
   if (!exam) return <main className="page"><Loading /></main>;
@@ -81,7 +95,7 @@ export default function ExamDetail() {
 
       <div className="tabpanel" role="tabpanel">
         {tabError && (
-          <><ErrorNote error={tabError} /><button className="btn ghost" onClick={() => setRetryTab((attempt) => attempt + 1)}>Retry</button></>
+          <><ErrorNote error={tabError} /><button className="btn ghost" onClick={() => setRetryRequest({ slug, key: dataKey })}>Retry</button></>
         )}
         {tab === 'Syllabus' && syllabus !== undefined && !tabError && <SyllabusTree nodes={syllabus} />}
         {tab === 'Previous papers' && papers !== undefined && !tabError && (papers.length === 0
