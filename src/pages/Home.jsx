@@ -1,36 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
-import Bubble from '../components/Bubble.jsx';
 import { Loading, ErrorNote } from '../components/Loading.jsx';
-
-const DEMO = {
-  text: 'Which Article of the Indian Constitution abolishes untouchability?',
-  options: ['Article 14', 'Article 15', 'Article 17', 'Article 21'],
-  correct: 2,
-};
-
-function DemoQuestion() {
-  const [picked, setPicked] = useState(null);
-  const done = picked !== null;
-  return (
-    <div className="demo" aria-live="polite">
-      <p className="qtext">{DEMO.text}</p>
-      <div>
-        {DEMO.options.map((o, i) => {
-          const state = !done ? 'idle' : i === DEMO.correct ? 'correct' : i === picked ? 'wrong' : 'idle';
-          return (
-            <div className="opt-row" key={o}>
-              <Bubble label={'ABCD'[i]} state={state} disabled={done} onClick={() => setPicked(i)} />
-              <span>{o}</span>
-            </div>
-          );
-        })}
-      </div>
-      <p className="muted small">{done ? (picked === DEMO.correct ? 'Correct. Every quiz here reads this way.' : 'Not quite: the answer is Article 17.') : 'Try it: fill a bubble.'}</p>
-    </div>
-  );
-}
 
 export default function Home() {
   const [exams, setExams] = useState(null);
@@ -52,7 +23,6 @@ export default function Home() {
           <h1>Practise on the paper you will actually sit.</h1>
           <p className="lede">Pick an exam to see its pattern and syllabus, then take topic quizzes and full mocks built to match it.</p>
         </div>
-        <DemoQuestion />
       </section>
 
       <section>

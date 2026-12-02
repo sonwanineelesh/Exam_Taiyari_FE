@@ -40,12 +40,7 @@ h3 { margin: 1.4rem 0 .3rem; }
 .error { color: var(--bad); }
 .empty { padding: 1rem 1.2rem; border: 1px dashed var(--rule); border-radius: 8px; color: var(--graphite); max-width: 60ch; }
 
-.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; padding: 1.5rem 0 2.5rem; }
-@media (max-width: 800px) { .hero { grid-template-columns: 1fr; } }
-.demo { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1.4rem; }
-
-.qtext { font-family: var(--font-read); font-size: 1.35rem; line-height: 1.4; margin: .4rem 0 1rem; max-width: 62ch; }
-.opt-row { display: flex; align-items: center; gap: .9rem; margin: .5rem 0; font-family: var(--font-read); font-size: 1.1rem; }
+.hero { padding: 1.5rem 0 2.5rem; }
 .opt-text { all: unset; cursor: pointer; font-family: var(--font-read); font-size: 1.1rem; }
 .opt-text:focus-visible { outline: 3px solid var(--pencil); }
 
