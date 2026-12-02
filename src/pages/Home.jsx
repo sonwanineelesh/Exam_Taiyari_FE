@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { Loading, ErrorNote } from '../components/Loading.jsx';
+import { ErrorNote } from '../components/Loading.jsx';
 
 export default function Home() {
   const [exams, setExams] = useState(null);
@@ -37,7 +37,6 @@ export default function Home() {
         </div>
 
         {error && <ErrorNote error={error} />}
-        {!exams && !error && <Loading />}
         {exams && shown.length === 0 && <p className="empty">No exam matches "{query}". Try a shorter search or clear the category filter.</p>}
         <ul className="exam-list">
           {shown.map((e) => (
