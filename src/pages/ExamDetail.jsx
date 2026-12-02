@@ -4,35 +4,12 @@ import { api } from '../api/client.js';
 import SyllabusTree from '../components/SyllabusTree.jsx';
 import { Loading, ErrorNote } from '../components/Loading.jsx';
 
-const TABS = ['Pattern', 'Syllabus', 'Previous papers', 'Practice'];
-
-function Pattern({ exam }) {
-  return exam.stages.map((s) => (
-    <section key={s.name} className="stage">
-      <h3>{s.name}</h3>
-      {s.sections.length === 0 ? (
-        <p className="empty">The pattern for this stage hasn't been added yet.</p>
-      ) : (
-        <>
-          <p className="muted">
-            {s.durationMin} min · {s.totalMarks} marks · {s.negativeMarking ? `${s.negativeMarking} mark deducted per wrong answer` : 'no negative marking'}
-          </p>
-          <table className="table">
-            <thead><tr><th>Section</th><th>Questions</th><th>Marks each</th></tr></thead>
-            <tbody>{s.sections.map((x) => (
-              <tr key={x.name}><td>{x.name}</td><td>{x.numQuestions}</td><td>{x.marksPerQ}</td></tr>
-            ))}</tbody>
-          </table>
-        </>
-      )}
-    </section>
-  ));
-}
+const TABS = ['Syllabus', 'Previous papers', 'Practice'];
 
 export default function ExamDetail() {
   const { slug } = useParams();
   const location = useLocation();
-  const [tab, setTab] = useState('Pattern');
+  const [tab, setTab] = useState('Syllabus');
   const [exam, setExam] = useState(() => location.state?.exam?.slug === slug ? location.state.exam : null);
   const [tabData, setTabData] = useState({});
   const [tabLoading, setTabLoading] = useState(false);
@@ -59,12 +36,12 @@ export default function ExamDetail() {
 
   const dataKey = tab === 'Syllabus' ? 'syllabus'
     : tab === 'Practice' ? 'tests'
-      : tab === 'Previous papers' ? 'papers' : null;
+      : 'papers';
   const examTabData = tabData[slug] || {};
-  const hasTabData = dataKey ? examTabData[dataKey] !== undefined : true;
+  const hasTabData = examTabData[dataKey] !== undefined;
 
   useEffect(() => {
-    if (!dataKey || hasTabData) {
+    if (hasTabData) {
       setTabLoading(false);
       return;
     }
@@ -109,9 +86,8 @@ export default function ExamDetail() {
       </div>
 
       <div className="tabpanel" role="tabpanel">
-        {tab === 'Pattern' && <Pattern exam={exam} />}
-        {tab !== 'Pattern' && tabLoading && <Loading text={`Loading ${tab.toLowerCase()}…`} />}
-        {tab !== 'Pattern' && tabError && (
+        {tabLoading && <Loading text={`Loading ${tab.toLowerCase()}…`} />}
+        {tabError && (
           <><ErrorNote error={tabError} /><button className="btn ghost" onClick={() => setRetryTab((attempt) => attempt + 1)}>Retry</button></>
         )}
         {tab === 'Syllabus' && syllabus !== undefined && !tabError && <SyllabusTree nodes={syllabus} />}
