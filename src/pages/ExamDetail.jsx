@@ -12,7 +12,6 @@ export default function ExamDetail() {
   const [tab, setTab] = useState('Syllabus');
   const [exam, setExam] = useState(() => location.state?.exam?.slug === slug ? location.state.exam : null);
   const [tabData, setTabData] = useState({});
-  const [tabLoading, setTabLoading] = useState(false);
   const [tabError, setTabError] = useState(null);
   const [retryTab, setRetryTab] = useState(0);
   const [error, setError] = useState(null);
@@ -41,13 +40,9 @@ export default function ExamDetail() {
   const hasTabData = examTabData[dataKey] !== undefined;
 
   useEffect(() => {
-    if (hasTabData) {
-      setTabLoading(false);
-      return;
-    }
+    if (hasTabData) return;
 
     let active = true;
-    setTabLoading(true);
     setTabError(null);
     const request = dataKey === 'syllabus' ? api.getSyllabus(slug)
       : dataKey === 'tests' ? api.getTests(slug)
@@ -59,8 +54,7 @@ export default function ExamDetail() {
           [slug]: { ...(current[slug] || {}), [dataKey]: result },
         }));
       })
-      .catch((reason) => { if (active) setTabError(reason); })
-      .finally(() => { if (active) setTabLoading(false); });
+      .catch((reason) => { if (active) setTabError(reason); });
     return () => { active = false; };
   }, [slug, tab, dataKey, hasTabData, retryTab]);
 
@@ -86,7 +80,6 @@ export default function ExamDetail() {
       </div>
 
       <div className="tabpanel" role="tabpanel">
-        {tabLoading && <Loading text={`Loading ${tab.toLowerCase()}…`} />}
         {tabError && (
           <><ErrorNote error={tabError} /><button className="btn ghost" onClick={() => setRetryTab((attempt) => attempt + 1)}>Retry</button></>
         )}
