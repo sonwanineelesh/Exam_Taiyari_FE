@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import Home from './pages/Home.jsx';
 import ExamDetail from './pages/ExamDetail.jsx';
+import ScrapedUpdateDetail from './pages/ScrapedUpdateDetail.jsx';
 import TestPlayer from './pages/TestPlayer.jsx';
 import Result from './pages/Result.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -18,6 +19,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/exams/:slug" element={<ExamDetail />} />
+        <Route path="/updates/:slug" element={<ScrapedUpdateDetail />} />
         <Route path="/test/:id" element={<TestPlayer />} />
         <Route path="/result/:attemptId" element={<Result />} />
         <Route path="/dashboard" element={<Dashboard />} />

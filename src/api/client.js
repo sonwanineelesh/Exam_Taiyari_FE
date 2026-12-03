@@ -32,6 +32,8 @@ function normalizeExam(exam) {
 /*
  * Backend API contract:
  *  GET  /api/exams                      -> [{slug,name,body,category,minAge,maxAge,description}]
+ *  GET  /api/updates                    -> [{id,slug,title,sourceUrl,publishedAt,categories}]
+ *  GET  /api/updates/{slug}             -> {id,slug,title,publishedAt,categories,facts:[{sectionTitle,label,value}]}
  *  GET  /api/exams/{slug}               -> exam + stages[] + sections[]
  *  GET  /api/exams/{slug}/syllabus      -> [{title, children:[...]}]
  *  GET  /api/exams/{slug}/tests         -> [{id,type,title,durationMin,questionCount}]
@@ -56,6 +58,12 @@ export const api = {
       })
       .finally(() => { examsRequest = null; });
     return examsRequest;
+  },
+  async getUpdates() {
+    return http('/updates');
+  },
+  async getUpdate(slug) {
+    return http(`/updates/${encodeURIComponent(slug)}`);
   },
   async getExam(slug) {
     if (!USE_MOCK) return http(`/exams/${slug}`).then(normalizeExam);
